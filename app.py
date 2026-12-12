@@ -3,8 +3,8 @@ import sqlite3
 import pandas as pd
 from datetime import date
 
-st.set_page_config(page_title="Danbasasa Shop Manager", page_icon="🏪", layout="wide")
-DB = "danbasasa.db"
+st.set_page_config(page_title='Danbasasa Shop Manager', page_icon='🏪', layout='wide')
+DB = 'danbasasa.db'
 
 def connect():
     return sqlite3.connect(DB)
@@ -34,18 +34,22 @@ st.title('🏪 DANBASASA GLOBAL ENTERPRISE')
 st.subheader('Shop Management System')
 st.caption('Inventory | Purchases | Sales | Daily Reports')
 products = get_products()
-menu = st.sidebar.radio('MAIN MENU', ['Dashboard', 'Products', 'Buy Stock', 'Sell Stock', 'Stock Balance', 'Daily Reports'])
+menu = st.sidebar.radio('MAIN MENU', ['Dashboard', 'Products', 'Buy Stock', 'Sell Stock', 'Stock Balance', 'Daily Reports', 'Manage Records'])
 
 if menu == 'Dashboard':
     with connect() as con:
         today_sales = con.execute('SELECT COALESCE(SUM(quantity*selling_price),0) FROM sales WHERE transaction_date=?', (str(date.today()),)).fetchone()[0]
         today_purchases = con.execute('SELECT COALESCE(SUM(quantity*cost_price),0) FROM purchases WHERE transaction_date=?', (str(date.today()),)).fetchone()[0]
         today_profit = con.execute('SELECT COALESCE(SUM(quantity*(selling_price-cost_price)),0) FROM sales WHERE transaction_date=?', (str(date.today()),)).fetchone()[0]
-    a, b, c = st.columns(3)
+    total_stock_value = 0
+    for _, p in products.iterrows():
+        total_stock_value += get_stock(int(p['id'])) * float(p['selling_price'])
+    a, b, c, d = st.columns(4)
     a.metric("Today's Sales", f"₦{today_sales:,.2f}")
     b.metric("Today's Purchases", f"₦{today_purchases:,.2f}")
     c.metric("Today's Gross Profit", f"₦{today_profit:,.2f}")
-    st.info('Use the menu to record your daily shop activities.')
+    d.metric('Total Stock Value', f"₦{total_stock_value:,.2f}")
+    st.info('Use the menu to record your daily shop activities. Total Stock Value = duk stock da ke shagon ka x farashin sayarwa.')
 
 elif menu == 'Products':
     st.header('Product Management')
@@ -122,7 +126,9 @@ elif menu == 'Stock Balance':
     for _, product in products.iterrows():
         stock = get_stock(int(product['id']))
         rows.append({'Product': product['name'], 'Available Bags': stock, 'Selling Price': product['selling_price'], 'Stock Sales Value': stock * product['selling_price']})
-    st.dataframe(pd.DataFrame(rows), use_container_width=True)
+    df_stock = pd.DataFrame(rows)
+    st.dataframe(df_stock, use_container_width=True)
+    st.download_button('Download Stock Balance (CSV)', df_stock.to_csv(index=False).encode('utf-8'), 'stock_balance.csv', 'text/csv')
 
 elif menu == 'Daily Reports':
     st.header('Daily Business Reports')
@@ -133,8 +139,12 @@ elif menu == 'Daily Reports':
         purchases = pd.read_sql_query('SELECT p.name AS Product, b.quantity AS Bags, b.cost_price AS Buying_Price, b.quantity*b.cost_price AS Purchase_Amount FROM purchases b JOIN products p ON p.id=b.product_id WHERE b.transaction_date=?', con, params=(day,))
     st.subheader('Sales')
     st.dataframe(sales, use_container_width=True)
+    if not sales.empty:
+        st.download_button('Download Sales Report (CSV)', sales.to_csv(index=False).encode('utf-8'), f'sales_{day}.csv', 'text/csv')
     st.subheader('Purchases')
     st.dataframe(purchases, use_container_width=True)
+    if not purchases.empty:
+        st.download_button('Download Purchases Report (CSV)', purchases.to_csv(index=False).encode('utf-8'), f'purchases_{day}.csv', 'text/csv')
     total_sales = sales['Sales_Amount'].sum() if not sales.empty else 0
     total_buy = purchases['Purchase_Amount'].sum() if not purchases.empty else 0
     profit = sales['Gross_Profit'].sum() if not sales.empty else 0
@@ -142,6 +152,33 @@ elif menu == 'Daily Reports':
     x.metric('Sales', f'₦{total_sales:,.2f}')
     y.metric('Purchases', f'₦{total_buy:,.2f}')
     z.metric('Gross Profit', f'₦{profit:,.2f}')
+
+elif menu == 'Manage Records':
+    st.header('Manage Records - Gyara Kuskure')
+    st.info('Idan ka yi kuskure a Buy ko Sell, ka zabi record din ka danna Delete. Bayan ka Delete, ka sake shigar da daidai.')
+    tab1, tab2 = st.tabs(['Purchases - Abin da ka saya', 'Sales - Abin da ka sayar'])
+    with tab1:
+        with connect() as con:
+            purch = pd.read_sql_query('SELECT b.id AS ID, p.name AS Product, b.quantity AS Bags, b.cost_price AS Cost_Price, b.quantity*b.cost_price AS Total, b.transaction_date AS Date FROM purchases b JOIN products p ON p.id=b.product_id ORDER BY b.transaction_date DESC, b.id DESC', con)
+        st.dataframe(purch, use_container_width=True)
+        if not purch.empty:
+            del_id = st.selectbox('Zabi Purchase ID da zaka share', purch['ID'].tolist(), key='del_purch')
+            if st.button('Delete This Purchase', key='btn_del_purch'):
+                with connect() as con:
+                    con.execute('DELETE FROM purchases WHERE id=?', (int(del_id),))
+                st.success('Purchase deleted.')
+                st.rerun()
+    with tab2:
+        with connect() as con:
+            sale_df = pd.read_sql_query('SELECT s.id AS ID, p.name AS Product, s.quantity AS Bags, s.selling_price AS Selling_Price, s.quantity*s.selling_price AS Total, s.transaction_date AS Date FROM sales s JOIN products p ON p.id=s.product_id ORDER BY s.transaction_date DESC, s.id DESC', con)
+        st.dataframe(sale_df, use_container_width=True)
+        if not sale_df.empty:
+            del_id2 = st.selectbox('Zabi Sale ID da zaka share', sale_df['ID'].tolist(), key='del_sale')
+            if st.button('Delete This Sale', key='btn_del_sale'):
+                with connect() as con:
+                    con.execute('DELETE FROM sales WHERE id=?', (int(del_id2),))
+                st.success('Sale deleted.')
+                st.rerun()
 
 st.divider()
 st.caption('Danbasasa Global Enterprise | Shop Management System')
