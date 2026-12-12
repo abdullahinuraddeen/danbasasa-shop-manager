@@ -154,7 +154,55 @@ elif menu == "Products":
     st.subheader("Registered Products")
     st.dataframe(products, use_container_width=True)
 
-elif menu == "Buy Stock":
+
+    elif menu == "Buy Stock":
+        st.header("Record Goods Purchased")
+
+        if not products.empty:
+            selected = st.selectbox("Select product", products["name"])
+            product = products[products["name"] == selected].iloc[0]
+
+            with st.form("purchase"):
+                quantity = st.number_input(
+                    "Number of bags purchased",
+                    min_value=0.0,
+                    step=1.0
+                )
+
+                cost = st.number_input(
+                    "Buying cost per bag (₦)",
+                    min_value=0.0,
+                    value=13000.0,
+                    step=500.0
+                )
+
+                purchase_date = st.date_input(
+                    "Purchase date",
+                    value=date.today()
+                )
+
+                submit = st.form_submit_button("Save Purchase")
+
+                if submit:
+                    if quantity > 0 and cost > 0:
+                        with connect() as con:
+                            con.execute("""
+                                INSERT INTO purchases
+                                (product_id, quantity, cost_price, transaction_date)
+                                VALUES (?, ?, ?, ?)
+                            """, (
+                                int(product["id"]),
+                                quantity,
+                                cost,
+                                str(purchase_date)
+                            ))
+
+                        st.success("Purchase recorded successfully.")
+                    else:
+                        st.error("Enter a valid quantity and buying cost.")
+        else:
+            st.warning("Please add a product first.")
+                        
     "Purchase Corrections",
 st.header("Record Goods Purchased")
 if not products.empty:
