@@ -289,13 +289,14 @@ elif menu == "Sell Stock":
                             if remaining > 0 else 0
                         )
 
-                        con.execute ("""
+                        con.execute("""
                             INSERT INTO sales
                             (product_id, quantity, selling_price,
                              cost_price, transaction_date)
                             VALUES (?, ?, ?, ?, ?)
-                        """,("Danbasasa Global Enterprise/shop management system")
+                        """,(
                             int(product["id"]),
                             quantity,
                             price,
                             average_cost
+st.caption("Danbasasa Global Enterprise/Shop management system")
