@@ -239,46 +239,7 @@ if not products.empty:
 elif menu == "Sell Stock":
     st.header("Record goods sold")
     st.success("sale recorded...")
-    st.header("Correct Purchase Records")
-
-    with connect() as con:
-        records = pd.read_sql_query("""
-            SELECT b.id, p.name AS Product,
-                   b.quantity AS Bags,
-                   b.cost_price AS Buying_Price,
-                   b.transaction_date AS Date
-            FROM purchases b
-            JOIN products p ON p.id=b.product_id
-            ORDER BY b.id DESC
-        """, con)
-
-    st.dataframe(records, use_container_width=True)
-
-    if not records.empty:
-        selected_id = st.selectbox(
-            "Select incorrect purchase ID",
-            records["id"].tolist()
-        )
-
-        confirm = st.checkbox(
-            "I confirm this is the incorrect purchase."
-        )
-
-        if st.button("Delete Incorrect Purchase"):
-            if confirm:
-                with connect() as con:
-                    con.execute(
-                        "DELETE FROM purchases WHERE id=?",
-                        (selected_id,)
-                    )
-                st.success("Incorrect purchase deleted.")
-                st.rerun()
-            else:
-                st.warning("Please confirm before deleting.")
-    else:
-        st.info("No purchase records found.")
-
-    st.header("Record Goods Sold")
+    st.header("Correct Purchase Recorded")
 
     if not products.empty:
         selected = st.selectbox("Select product", products["name"])
