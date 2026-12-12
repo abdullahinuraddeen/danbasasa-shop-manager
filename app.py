@@ -294,7 +294,7 @@ elif menu == "Sell Stock":
                             (product_id, quantity, selling_price,
                              cost_price, transaction_date)
                             VALUES (?, ?, ?, ?, ?)
-                        """,(
+                        """,("Danbasasa Global Enterprise/shop management system")
                             int(product["id"]),
                             quantity,
                             price,
