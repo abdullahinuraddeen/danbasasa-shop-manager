@@ -206,7 +206,7 @@ st.header("Record Goods Purchased")
 if not products.empty:
         selected = st.selectbox("Select product", products["name"])
         product = products[products["name"] == selected].iloc[0]
-with st.form("purchase"):
+        with st.form("purchase"):
             quantity = st.number_input(
                 "Number of bags purchased",
                 min_value=0.0,
