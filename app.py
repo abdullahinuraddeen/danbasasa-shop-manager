@@ -237,6 +237,8 @@ if not products.empty:
                 else:
                     st.error("Enter a quantity and buying cost above zero.")
 elif menu == "Sell Stock":
+    st.header("Record goods sold")
+    st.success("sale recorded...")
     st.header("Correct Purchase Records")
 
     with connect() as con:
