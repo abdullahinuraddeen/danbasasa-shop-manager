@@ -155,13 +155,12 @@ elif menu == "Products":
     st.dataframe(products, use_container_width=True)
 
 elif menu == "Buy Stock":
-    st.header("Record Goods Purchased")
-
-    if not products.empty:
+    "Purchase Corrections",
+st.header("Record Goods Purchased")
+if not products.empty:
         selected = st.selectbox("Select product", products["name"])
         product = products[products["name"] == selected].iloc[0]
-
-        with st.form("purchase"):
+ with st.form("purchase"):
             quantity = st.number_input(
                 "Number of bags purchased",
                 min_value=0.0,
@@ -193,6 +192,47 @@ elif menu == "Buy Stock":
                     st.error("Enter a quantity and buying cost above zero.")
 
 elif menu == "Sell Stock":
+
+elif menu == "Purchase Corrections":
+    st.header("Correct Purchase Records")
+
+    with connect() as con:
+        records = pd.read_sql_query("""
+            SELECT b.id, p.name AS Product,
+                   b.quantity AS Bags,
+                   b.cost_price AS Buying_Price,
+                   b.transaction_date AS Date
+            FROM purchases b
+            JOIN products p ON p.id=b.product_id
+            ORDER BY b.id DESC
+        """, con)
+
+    st.dataframe(records, use_container_width=True)
+
+    if not records.empty:
+        selected_id = st.selectbox(
+            "Select incorrect purchase ID",
+            records["id"].tolist()
+        )
+
+        confirm = st.checkbox(
+            "I confirm this is the incorrect purchase."
+        )
+
+        if st.button("Delete Incorrect Purchase"):
+            if confirm:
+                with connect() as con:
+                    con.execute(
+                        "DELETE FROM purchases WHERE id=?",
+                        (selected_id,)
+                    )
+                st.success("Incorrect purchase deleted.")
+                st.rerun()
+            else:
+                st.warning("Please confirm before deleting.")
+    else:
+        st.info("No purchase records found.")
+
     st.header("Record Goods Sold")
 
     if not products.empty:
