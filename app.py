@@ -153,9 +153,7 @@ elif menu == "Products":
 
     st.subheader("Registered Products")
     st.dataframe(products, use_container_width=True)
-
-
-    elif menu == "Buy Stock":
+elif menu == "Buy Stock":
         st.header("Record Goods Purchased")
 
         if not products.empty:
