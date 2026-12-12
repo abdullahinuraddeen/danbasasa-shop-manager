@@ -201,7 +201,7 @@ elif menu == "Buy Stock":
         else:
             st.warning("Please add a product first.")
                         
-    "Purchase Corrections",
+"Purchase Corrections",
 st.header("Record Goods Purchased")
 if not products.empty:
         selected = st.selectbox("Select product", products["name"])
